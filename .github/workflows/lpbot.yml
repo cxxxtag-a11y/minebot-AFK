@@ -1,0 +1,71 @@
+name: LPBOT — testes e conexão
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      conectar:
+        description: Testar uma entrada real no servidor e sair
+        type: boolean
+        default: false
+      host:
+        description: Host Java autorizado (sem porta)
+        type: string
+        default: paulinhaelipe.aternos.me
+      porta:
+        description: Porta Java indicada pelo Aternos
+        type: string
+        default: '25565'
+      nick:
+        description: Nome do bot
+        type: string
+        default: LIPE_BOT
+      versao:
+        description: Versão do cliente Mineflayer (26.1 com ViaProxy)
+        type: string
+        default: '26.1'
+      modo:
+        description: Tipo de conexão
+        type: choice
+        options: [direct, viaproxy]
+        default: viaproxy
+      destino:
+        description: Versão do servidor, apenas para ViaProxy
+        type: string
+        default: '26.4.1'
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - uses: actions/setup-java@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.conectar && inputs.modo == 'viaproxy'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar ViaProxy verificado
+        if: github.event_name == 'workflow_dispatch' && inputs.conectar && inputs.modo == 'viaproxy'
+        run: npm run proxy:install
+      - name: Testar entrada real e desconectar
+        if: github.event_name == 'workflow_dispatch' && inputs.conectar
+        env:
+          MC_HOST: ${{ inputs.host }}
+          MC_PORT: ${{ inputs.porta }}
+          MC_USERNAME: ${{ inputs.nick }}
+          MC_VERSION: ${{ inputs.versao }}
+          MC_MODE: ${{ inputs.modo }}
+          MC_TARGET_VERSION: ${{ inputs.destino }}
+        run: npm run smoke
