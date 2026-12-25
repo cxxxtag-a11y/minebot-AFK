@@ -2,8 +2,8 @@ const mineflayer = require('mineflayer');
 
 function createBot() {
     const bot = mineflayer.createBot({
-        host: 'paulinhaelipe.aternos.me', // <--- REEMPLAZA ESTO POR LA IP DE TU SERVER
-        port: 19132,                // Puerto predeterminado de Minecraft
+        host: '07lipeidavi.aternos.me', // <--- REEMPLAZA ESTO POR LA IP DE TU SERVER
+        port: 11241,                // Puerto predeterminado de Minecraft
         username: 'LIPE BOT',    // Nombre genérico del bot/NPC dentro del juego
         version: false              // Autodetecta la versión exacta del servidor (1.8 a 1.21+)
     });
