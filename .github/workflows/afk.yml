@@ -1,24 +1,44 @@
-name: Minecraft NPC Bot 24/7
-
+name: Minecraft NPC
 on:
   push:
-    branches: [ main ]
-  workflow_dispatch: # Permite encender el NPC de forma manual desde el panel web
-
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: Testar a entrada ou executar a rotina
+        type: choice
+        options: [testar, executar]
+        default: testar
+permissions:
+  contents: read
+concurrency:
+  group: minecraft-npc
+  cancel-in-progress: true
 jobs:
-  run-bot:
+  conectar:
     runs-on: ubuntu-latest
+    env:
+      MC_HOST: ${{ vars.MC_HOST || '07lipeidavi.aternos.me' }}
+      MC_PORT: ${{ vars.MC_PORT || '11241' }}
+      MC_USERNAME: ${{ vars.MC_USERNAME || 'LIPE_BOT' }}
+      MODO: ${{ inputs.modo || 'testar' }}
     steps:
-    - name: Clonar repositorio
-      uses: actions/checkout@v4
-
-    - name: Configurar Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: 18
-
-    - name: Instalar dependencias de Mineflayer
-      run: npm install mineflayer
-
-    - name: Ejecutar script del NPC
-      run: node bot.js
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: node --check bot.js && node bot.js --check-config
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund mineflayer@4.39.1
+      - name: Conectar pelo ViaProxy
+        run: |
+          if [ "$MODO" = "executar" ]; then
+            node bot.js
+          else
+            node bot.js --test
+          fi
