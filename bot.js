@@ -1,7 +1,7 @@
 'use strict'
 
 // Minecraft Java 26.4.1 (779) com login por nick.
-// O Mineflayer fala 1.21.11 somente com o ViaProxy local.
+// O Mineflayer fala 26.1 somente com o ViaProxy local.
 const net = require('node:net')
 const fs = require('node:fs/promises')
 const { tmpdir } = require('node:os')
@@ -173,7 +173,7 @@ async function runBot (createBot, username, port, signal, testOnly) {
   let failures = 0
   while (true) {
     const entered = await session(createBot, {
-      host: LOCAL, port, username, auth: 'offline', version: '1.21.11', logErrors: false
+      host: LOCAL, port, username, auth: 'offline', version: '26.1', logErrors: false
     }, signal, testOnly)
     if (testOnly) return
     failures = entered ? 0 : failures + 1
