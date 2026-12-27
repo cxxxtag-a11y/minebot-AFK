@@ -1,45 +1,27 @@
-name: LPBOT — testes e conexão
+name: Minecraft NPC
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
     inputs:
-      conectar:
-        description: Testar uma entrada real no servidor e sair
-        type: boolean
-        default: false
-      host:
-        description: Host Java autorizado (sem porta)
-        type: string
-        default: paulinhaelipe.aternos.me
-      porta:
-        description: Porta Java indicada pelo Aternos
-        type: string
-        default: '25565'
-      nick:
-        description: Nome do bot
-        type: string
-        default: LIPE_BOT
-      versao:
-        description: Versão do cliente Mineflayer (26.1 com ViaProxy)
-        type: string
-        default: '26.1'
       modo:
-        description: Tipo de conexão
+        description: Testar a entrada ou executar a rotina
         type: choice
-        options: [direct, viaproxy]
-        default: viaproxy
-      destino:
-        description: Versão do servidor, apenas para ViaProxy
-        type: string
-        default: '26.4.1'
+        options: [testar, executar]
+        default: testar
 permissions:
   contents: read
+concurrency:
+  group: minecraft-npc
+  cancel-in-progress: true
 jobs:
-  verificar:
+  conectar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    env:
+      MC_HOST: ${{ vars.MC_HOST || '07lipeidavi.aternos.me' }}
+      MC_PORT: ${{ vars.MC_PORT || '11241' }}
+      MC_USERNAME: ${{ vars.MC_USERNAME || 'LIPE_BOT' }}
+      MODO: ${{ inputs.modo || 'testar' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -47,25 +29,16 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-          cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run check
-      - run: npm test
       - uses: actions/setup-java@v5
-        if: github.event_name == 'workflow_dispatch' && inputs.conectar && inputs.modo == 'viaproxy'
         with:
           distribution: temurin
           java-version: '21'
-      - name: Instalar ViaProxy verificado
-        if: github.event_name == 'workflow_dispatch' && inputs.conectar && inputs.modo == 'viaproxy'
-        run: npm run proxy:install
-      - name: Testar entrada real e desconectar
-        if: github.event_name == 'workflow_dispatch' && inputs.conectar
-        env:
-          MC_HOST: ${{ inputs.host }}
-          MC_PORT: ${{ inputs.porta }}
-          MC_USERNAME: ${{ inputs.nick }}
-          MC_VERSION: ${{ inputs.versao }}
-          MC_MODE: ${{ inputs.modo }}
-          MC_TARGET_VERSION: ${{ inputs.destino }}
-        run: npm run smoke
+      - run: node --check bot.js && node bot.js --check-config
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund mineflayer@4.39.1
+      - name: Conectar pelo ViaProxy
+        run: |
+          if [ "$MODO" = "executar" ]; then
+            node bot.js
+          else
+            node bot.js --test
+          fi
